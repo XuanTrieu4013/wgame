@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import WebSocket from "ws";
 import { createClient } from "@supabase/supabase-js";
 import { getWebGLHeaders, sanitizeRelativePath } from "./webgl-headers";
 
@@ -50,7 +51,14 @@ function getSupabaseStorageClient() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } }
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+      realtime: {
+        transport: (typeof globalThis.WebSocket !== "undefined"
+          ? globalThis.WebSocket
+          : WebSocket) as unknown as typeof globalThis.WebSocket,
+      },
+    }
   );
 }
 
