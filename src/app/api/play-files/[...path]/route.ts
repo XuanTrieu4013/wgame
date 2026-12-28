@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readLocalStorageFile } from "@/lib/storage";
+import { readStorageFile } from "@/lib/storage";
 import { getWebGLHeaders } from "@/lib/webgl-headers";
 
 export async function GET(
@@ -11,7 +11,7 @@ export async function GET(
     return new NextResponse("Not Found", { status: 404 });
   }
 
-  const file = await readLocalStorageFile(segments);
+  const file = await readStorageFile(segments);
   if (!file) {
     return new NextResponse("Not Found", { status: 404 });
   }
@@ -20,6 +20,7 @@ export async function GET(
   const resHeaders = new Headers();
   resHeaders.set("Content-Type", headers.contentType);
   resHeaders.set("Cache-Control", headers.cacheControl);
+  resHeaders.set("CDN-Cache-Control", headers.cacheControl);
   if (headers.contentEncoding) {
     resHeaders.set("Content-Encoding", headers.contentEncoding);
   }

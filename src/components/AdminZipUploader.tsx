@@ -121,16 +121,16 @@ export function AdminZipUploader({ slug, version, onUploaded }: Props) {
             throw new Error(errJson.error ?? `Lỗi presign cho ${item.relativePath}`);
           }
           const target = (await presignRes.json()) as {
-            mode: "r2" | "local";
+            mode: "r2" | "supabase" | "local";
             uploadUrl: string;
             headers: Record<string, string>;
           };
 
           const blob = await item.entry.async("blob");
           const putHeaders: Record<string, string> =
-            target.mode === "r2"
-              ? target.headers
-              : { "Content-Type": "application/octet-stream" };
+            target.mode === "local"
+              ? { "Content-Type": "application/octet-stream" }
+              : target.headers;
 
           const uploadRes = await fetch(target.uploadUrl, {
             method: "PUT",

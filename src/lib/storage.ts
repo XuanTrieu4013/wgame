@@ -2,9 +2,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { createClient } from "@supabase/supabase-js";
 import { getWebGLHeaders, sanitizeRelativePath } from "./webgl-headers";
 
 const LOCAL_STORAGE_ROOT = path.join(process.cwd(), "data", "storage");
+const DEFAULT_SUPABASE_BUCKET = "wgame-builds";
+
+export type StorageDriver = "r2" | "supabase" | "local";
 
 export function isR2Configured(): boolean {
   return (
@@ -15,6 +19,20 @@ export function isR2Configured(): boolean {
     Boolean(process.env.R2_BUCKET_NAME) &&
     Boolean(process.env.NEXT_PUBLIC_R2_PUBLIC_URL)
   );
+}
+
+export function isSupabaseStorageConfigured(): boolean {
+  return (
+    process.env.STORAGE_DRIVER !== "local" &&
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+    Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)
+  );
+}
+
+export function getActiveStorageDriver(): StorageDriver {
+  if (isR2Configured()) return "r2";
+  if (isSupabaseStorageConfigured()) return "supabase";
+  return "local";
 }
 
 function getR2Client(): S3Client {
@@ -28,6 +46,14 @@ function getR2Client(): S3Client {
   });
 }
 
+function getSupabaseStorageClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } }
+  );
+}
+
 /**
  * Returns the public URL to load a game's index.html in an iframe.
  */
@@ -35,22 +61,22 @@ export function getGamePlayUrl(storageBasePath: string, entryFile = "index.html"
   const cleanBase = storageBasePath.replace(/^\/+|\/+$/g, "");
   const cleanEntry = entryFile.replace(/^\/+/, "");
 
-  if (isR2Configured()) {
+  if (getActiveStorageDriver() === "r2") {
     const publicBase = process.env.NEXT_PUBLIC_R2_PUBLIC_URL!.replace(/\/+$/, "");
     return `${publicBase}/${cleanBase}/${cleanEntry}`;
   }
+  // Both "supabase" and "local" serve via /api/play-files so Unity .br / .gz / .wasm headers are guaranteed exact
   return `/api/play-files/${cleanBase}/${cleanEntry}`;
 }
 
 /**
- * Generates a presigned PUT URL for Cloudflare R2 (production)
- * or returns the local upload API endpoint (dev).
+ * Generates an upload target for Cloudflare R2, Supabase Storage, or local dev disk.
  */
 export async function createUploadTarget(
   storageBasePath: string,
   relativeFilePath: string
 ): Promise<{
-  mode: "r2" | "local";
+  mode: StorageDriver;
   uploadUrl: string;
   key: string;
   headers: Record<string, string>;
@@ -71,7 +97,9 @@ export async function createUploadTarget(
     headers["Content-Encoding"] = webglHeaders.contentEncoding;
   }
 
-  if (isR2Configured()) {
+  const driver = getActiveStorageDriver();
+
+  if (driver === "r2") {
     const client = getR2Client();
     const command = new PutObjectCommand({
       Bucket: process.env.R2_BUCKET_NAME!,
@@ -82,6 +110,26 @@ export async function createUploadTarget(
     });
     const uploadUrl = await getSignedUrl(client, command, { expiresIn: 600 });
     return { mode: "r2", uploadUrl, key, headers };
+  }
+
+  if (driver === "supabase") {
+    const bucket = process.env.SUPABASE_STORAGE_BUCKET || DEFAULT_SUPABASE_BUCKET;
+    const sb = getSupabaseStorageClient();
+    const { data, error } = await sb.storage
+      .from(bucket)
+      .createSignedUploadUrl(key, { upsert: true });
+    if (error || !data?.signedUrl) {
+      throw new Error(error?.message || "Không thể tạo signed upload URL trên Supabase Storage.");
+    }
+    return {
+      mode: "supabase",
+      uploadUrl: data.signedUrl,
+      key,
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "x-upsert": "true",
+      },
+    };
   }
 
   return {
@@ -104,13 +152,23 @@ export async function saveLocalStorageFile(key: string, data: Buffer): Promise<v
 }
 
 /**
- * Reads a file from local dev storage.
+ * Reads a file from active storage (Supabase Storage or local dev disk).
  */
-export async function readLocalStorageFile(
+export async function readStorageFile(
   segments: string[]
 ): Promise<{ data: Buffer; filePath: string } | null> {
   const safeKey = sanitizeRelativePath(segments.join("/"));
   if (!safeKey) return null;
+
+  if (getActiveStorageDriver() === "supabase") {
+    const bucket = process.env.SUPABASE_STORAGE_BUCKET || DEFAULT_SUPABASE_BUCKET;
+    const sb = getSupabaseStorageClient();
+    const { data, error } = await sb.storage.from(bucket).download(safeKey);
+    if (error || !data) return null;
+    const arr = await data.arrayBuffer();
+    return { data: Buffer.from(arr), filePath: safeKey };
+  }
+
   const fullPath = path.join(LOCAL_STORAGE_ROOT, ...safeKey.split("/"));
   try {
     const data = await fs.readFile(fullPath);
