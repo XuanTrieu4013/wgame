@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { getCurrentUser } from "@/lib/auth";
 import { getUserProfileData, getUserWalletAndInventory } from "@/lib/db";
 import { Navbar } from "@/components/Navbar";
 import { MotionProvider } from "@/components/MotionProvider";
+import { PageTransition } from "@/components/PageTransition";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin", "vietnamese"],
@@ -48,12 +50,27 @@ export default async function RootLayout({
         <MotionProvider>
           <Navbar initialUser={user} initialSummary={profileSummary} />
           <main className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 lg:px-8">
-            {children}
+            <PageTransition>{children}</PageTransition>
           </main>
-          <footer className="mt-20 border-t border-white/[0.06] py-8">
-            <div className="mx-auto flex max-w-[1360px] flex-col items-center justify-between gap-3 px-4 text-xs text-zinc-500 sm:flex-row sm:px-6 lg:px-8">
-              <span className="font-semibold text-zinc-400">WGAME Arcade</span>
-              <span>Unity WebGL Instant Play • Cloud Save • Leaderboard</span>
+          <footer className="mt-16 border-t border-white/[0.08] py-8">
+            <div className="mx-auto flex max-w-[1360px] flex-col items-center justify-between gap-4 px-4 text-xs text-zinc-400 sm:flex-row sm:px-6 lg:px-8">
+              <div className="flex flex-col items-center gap-1 sm:items-start">
+                <span className="font-bold text-zinc-200">WGAME Arcade</span>
+                <span className="text-zinc-400">
+                  Unity WebGL Instant Play • Cloud Save • Leaderboard
+                </span>
+              </div>
+              <nav aria-label="Điều hướng chân trang" className="flex items-center gap-5 font-medium text-zinc-300">
+                <Link href="/" className="transition hover:text-limeplay-400">
+                  Khám phá
+                </Link>
+                <Link href="/rewards" className="transition hover:text-limeplay-400">
+                  Đổi quà
+                </Link>
+                <Link href="/profile" className="transition hover:text-limeplay-400">
+                  Hồ sơ
+                </Link>
+              </nav>
             </div>
           </footer>
         </MotionProvider>

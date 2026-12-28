@@ -206,14 +206,16 @@ export function PlayerProfileClient({
       >
         <div className="bg-grid-pattern pointer-events-none absolute inset-0 opacity-45" />
         <div
-          className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full opacity-20 blur-[90px]"
+          className="animate-ambient-float pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full blur-[90px]"
           style={{ background: avatarColor }}
         />
 
         <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             {/* Avatar */}
-            <div
+            <motion.div
+              whileHover={{ scale: 1.06, rotate: -3 }}
+              transition={{ type: "spring", stiffness: 360, damping: 22 }}
               className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl text-2xl font-extrabold text-obsidian-950 shadow-xl"
               style={{
                 backgroundColor: avatarColor,
@@ -221,7 +223,7 @@ export function PlayerProfileClient({
               }}
             >
               {initials}
-            </div>
+            </motion.div>
 
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -273,7 +275,9 @@ export function PlayerProfileClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
               onClick={handleCopyShareLink}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-obsidian-950 px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/25"
             >
@@ -286,15 +290,17 @@ export function PlayerProfileClient({
                   <Copy className="h-3.5 w-3.5" /> Chia sẻ hồ sơ
                 </>
               )}
-            </button>
+            </motion.button>
 
             {isOwner && (
-              <button
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => setEditing(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-limeplay-500 px-4 py-2 text-xs font-extrabold text-obsidian-950 transition hover:bg-limeplay-400"
+                className="btn-sheen inline-flex items-center gap-1.5 rounded-full bg-limeplay-500 px-4 py-2 text-xs font-extrabold text-obsidian-950 transition hover:bg-limeplay-400"
               >
                 <Edit3 className="h-3.5 w-3.5" /> Chỉnh sửa hồ sơ
-              </button>
+              </motion.button>
             )}
           </div>
         </div>
@@ -302,7 +308,11 @@ export function PlayerProfileClient({
 
       {/* 4 KPI Stat Cards (Midday-style monochrome) */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-white/[0.08] bg-obsidian-900 p-5">
+        <motion.div
+          whileHover={{ y: -4 }}
+          transition={{ type: "spring", stiffness: 360, damping: 24 }}
+          className="rounded-2xl border border-white/[0.08] bg-obsidian-900 p-5 transition-colors hover:border-limeplay-500/35"
+        >
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Tổng thời gian chơi</span>
             <Clock className="h-4 w-4 text-limeplay-400" />
@@ -313,9 +323,13 @@ export function PlayerProfileClient({
           <p className="mt-1 text-[11px] text-zinc-500">
             {formatPlayTime(stats.totalPlayTimeSeconds)}
           </p>
-        </div>
+        </motion.div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-obsidian-900 p-5">
+        <motion.div
+          whileHover={{ y: -4 }}
+          transition={{ type: "spring", stiffness: 360, damping: 24 }}
+          className="rounded-2xl border border-white/[0.08] bg-obsidian-900 p-5 transition-colors hover:border-white/20"
+        >
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Game đã chơi</span>
             <Gamepad2 className="h-4 w-4 text-zinc-400" />
@@ -326,9 +340,13 @@ export function PlayerProfileClient({
           <p className="mt-1 text-[11px] text-zinc-500">
             Tổng cộng {stats.totalPlays} lượt vào game
           </p>
-        </div>
+        </motion.div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-obsidian-900 p-5">
+        <motion.div
+          whileHover={{ y: -4 }}
+          transition={{ type: "spring", stiffness: 360, damping: 24 }}
+          className="rounded-2xl border border-white/[0.08] bg-obsidian-900 p-5 transition-colors hover:border-amber-500/35"
+        >
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Xếp hạng BXH</span>
             <Trophy className="h-4 w-4 text-amber-400" />
@@ -339,9 +357,13 @@ export function PlayerProfileClient({
           <p className="mt-1 text-[11px] text-zinc-500">
             Game đã ghi danh điểm số
           </p>
-        </div>
+        </motion.div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-obsidian-900 p-5">
+        <motion.div
+          whileHover={{ y: -4 }}
+          transition={{ type: "spring", stiffness: 360, damping: 24 }}
+          className="rounded-2xl border border-white/[0.08] bg-obsidian-900 p-5 transition-colors hover:border-rose-500/35"
+        >
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Yêu thích & Save</span>
             <Heart className="h-4 w-4 text-rose-400" />
@@ -352,7 +374,7 @@ export function PlayerProfileClient({
           <p className="mt-1 text-[11px] text-zinc-500">
             {stats.cloudSavesCount} bản Cloud Save đã đồng bộ
           </p>
-        </div>
+        </motion.div>
       </div>
 
       {/* Animated Tab Switcher */}

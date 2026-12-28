@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import {
   Award,
   ChevronDown,
@@ -13,9 +13,11 @@ import {
   Gift,
   Heart,
   LogOut,
+  Menu,
   Shield,
   Sparkles,
   Trophy,
+  X,
 } from "lucide-react";
 import type { User } from "@/types";
 import { useEffect, useRef, useState } from "react";
@@ -47,17 +49,25 @@ export function Navbar({
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(initialUser);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   // Keep user synced when server props change after router.refresh()
   useEffect(() => {
     setUser(initialUser);
   }, [initialUser]);
 
-  // Close dropdown on route change
+  // Close dropdowns on route change
   useEffect(() => {
     setMenuOpen(false);
+    setMobileNavOpen(false);
   }, [pathname]);
 
   // Close on click outside or Escape
@@ -149,7 +159,7 @@ export function Navbar({
               <span className="text-base font-extrabold tracking-tight text-white">
                 WGAME
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
+              <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
                 WebGL Arcade
               </span>
             </div>
@@ -185,6 +195,20 @@ export function Navbar({
         </div>
 
         <div className="flex items-center gap-2.5">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.92 }}
+            onClick={() => {
+              setMobileNavOpen((o) => !o);
+              setMenuOpen(false);
+            }}
+            aria-expanded={mobileNavOpen}
+            aria-label={mobileNavOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-obsidian-900 text-zinc-200 transition hover:border-limeplay-500/40 hover:text-white sm:hidden"
+          >
+            {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </motion.button>
+
           {user ? (
             <div ref={menuRef} className="relative">
               {/* Player Avatar Trigger */}
@@ -331,7 +355,7 @@ export function Navbar({
               <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                 <Link
                   href="/auth"
-                  className="inline-flex items-center rounded-full bg-limeplay-500 px-4 py-2 text-xs font-bold text-obsidian-950 shadow-[0_0_20px_rgba(198,255,0,0.2)] transition hover:bg-limeplay-400"
+                  className="btn-sheen inline-flex items-center rounded-full bg-limeplay-500 px-4 py-2 text-xs font-bold text-obsidian-950 shadow-[0_0_20px_rgba(198,255,0,0.2)] transition hover:bg-limeplay-400"
                 >
                   Đăng nhập
                 </Link>
@@ -340,6 +364,52 @@ export function Navbar({
           )}
         </div>
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      <AnimatePresence>
+        {mobileNavOpen && (
+          <motion.nav
+            aria-label="Điều hướng di động"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden border-t border-white/[0.08] bg-obsidian-950/95 backdrop-blur-xl sm:hidden"
+          >
+            <div className="mx-auto flex max-w-[1360px] flex-col gap-1 px-4 py-3">
+              {navItems.map((item, idx) => (
+                <motion.div
+                  key={item.href}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.18, delay: idx * 0.04 }}
+                >
+                  <Link
+                    href={item.href}
+                    onClick={() => setMobileNavOpen(false)}
+                    className={`flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                      item.active
+                        ? item.isAdmin
+                          ? "border border-limeplay-500/30 bg-limeplay-500/10 text-limeplay-400"
+                          : "border border-white/10 bg-white/[0.08] text-white"
+                        : "text-zinc-300 hover:bg-white/[0.05] hover:text-white"
+                    }`}
+                  >
+                    {item.isAdmin && <Shield className="h-4 w-4" />}
+                    {item.label}
+                  </Link>
+                </motion.div>
+              ))}
+            </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
+
+      {/* Global Top Scroll Progress Bar */}
+      <motion.div
+        style={{ scaleX }}
+        className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] origin-left bg-gradient-to-r from-limeplay-500 via-emerald-400 to-cyan-400"
+      />
     </header>
   );
 }

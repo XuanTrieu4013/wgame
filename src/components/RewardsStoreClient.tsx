@@ -166,7 +166,7 @@ export function RewardsStoreClient({
       >
         <div className="bg-grid-pattern pointer-events-none absolute inset-0 opacity-45" />
         <div
-          className="pointer-events-none absolute -bottom-24 right-10 h-56 w-80 rounded-full opacity-25 blur-[80px]"
+          className="animate-ambient-float pointer-events-none absolute -bottom-24 right-10 h-56 w-80 rounded-full blur-[80px]"
           style={{ background: "#C6FF00" }}
         />
 
@@ -200,14 +200,14 @@ export function RewardsStoreClient({
                 </div>
 
                 <motion.button
-                  whileHover={{ scale: wallet.checkedInToday ? 1 : 1.03 }}
-                  whileTap={{ scale: wallet.checkedInToday ? 1 : 0.97 }}
+                  whileHover={{ scale: wallet.checkedInToday ? 1 : 1.04 }}
+                  whileTap={{ scale: wallet.checkedInToday ? 1 : 0.96 }}
                   disabled={wallet.checkedInToday || checkingIn}
                   onClick={handleCheckIn}
                   className={`inline-flex items-center gap-2 rounded-2xl px-5 py-4 text-xs font-extrabold transition ${
                     wallet.checkedInToday
                       ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                      : "bg-limeplay-500 text-obsidian-950 shadow-[0_0_24px_rgba(198,255,0,0.28)] hover:bg-limeplay-400"
+                      : "btn-sheen bg-limeplay-500 text-obsidian-950 shadow-[0_0_24px_rgba(198,255,0,0.28)] hover:bg-limeplay-400"
                   }`}
                 >
                   <CalendarCheck className="h-4 w-4" />
@@ -219,12 +219,14 @@ export function RewardsStoreClient({
                 </motion.button>
               </>
             ) : (
-              <Link
-                href="/auth"
-                className="rounded-full bg-limeplay-500 px-6 py-3 text-sm font-extrabold text-obsidian-950 transition hover:bg-limeplay-400"
-              >
-                Đăng nhập để tích điểm & đổi quà
-              </Link>
+              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                <Link
+                  href="/auth"
+                  className="btn-sheen inline-block rounded-full bg-limeplay-500 px-6 py-3 text-sm font-extrabold text-obsidian-950 shadow-[0_0_24px_rgba(198,255,0,0.24)] transition hover:bg-limeplay-400"
+                >
+                  Đăng nhập để tích điểm & đổi quà
+                </Link>
+              </motion.div>
             )}
           </div>
         </div>
@@ -276,7 +278,7 @@ export function RewardsStoreClient({
             exit={{ opacity: 0, y: -6 }}
             className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
           >
-            {initialRewards.map((reward) => {
+            {initialRewards.map((reward, idx) => {
               const lockedByLevel = Boolean(wallet && wallet.level < reward.minLevel);
               const notEnoughPoints = Boolean(wallet && wallet.points < reward.pointsCost);
               const ownedQty =
@@ -287,8 +289,15 @@ export function RewardsStoreClient({
               return (
                 <motion.div
                   key={reward.id}
-                  whileHover={{ y: -4 }}
-                  className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-obsidian-900 p-5 transition hover:border-limeplay-500/40"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.28,
+                    delay: Math.min(idx * 0.04, 0.24),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  whileHover={{ y: -5 }}
+                  className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-obsidian-900 p-5 transition-colors hover:border-limeplay-500/40 hover:shadow-[0_14px_36px_-16px_rgba(198,255,0,0.18)] will-change-transform"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">

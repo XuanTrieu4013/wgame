@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Gamepad2, LogIn, UserPlus } from "lucide-react";
 
 export default function AuthPage() {
@@ -61,15 +61,19 @@ export default function AuthPage() {
         className="relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-obsidian-900 p-7 sm:p-8 shadow-2xl"
       >
         <div
-          className="pointer-events-none absolute -top-20 left-1/2 h-40 w-72 -translate-x-1/2 rounded-full opacity-25 blur-[70px]"
+          className="animate-ambient-breathe pointer-events-none absolute -top-20 left-1/2 h-40 w-72 rounded-full blur-[70px]"
           style={{ background: "#C6FF00" }}
         />
 
         <div className="relative z-10">
           <div className="mb-6 flex flex-col items-center text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-limeplay-500 text-obsidian-950 shadow-[0_0_24px_rgba(198,255,0,0.3)]">
+            <motion.div
+              whileHover={{ scale: 1.08, rotate: -6 }}
+              transition={{ type: "spring", stiffness: 360, damping: 20 }}
+              className="flex h-12 w-12 items-center justify-center rounded-2xl bg-limeplay-500 text-obsidian-950 shadow-[0_0_24px_rgba(198,255,0,0.3)]"
+            >
               <Gamepad2 className="h-6 w-6 stroke-[2.4]" />
-            </div>
+            </motion.div>
             <h1 className="mt-4 text-xl font-extrabold text-white">
               {mode === "login" ? "Đăng nhập WGAME" : "Tạo tài khoản mới"}
             </h1>
@@ -118,23 +122,32 @@ export default function AuthPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === "register" && (
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-zinc-300">
-                  Tên hiển thị (Username)
-                </label>
-                <input
-                  type="text"
-                  required
-                  minLength={3}
-                  maxLength={24}
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="VD: ProGamerVN"
-                  className="w-full rounded-xl border border-white/[0.08] bg-obsidian-950 px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-limeplay-500/60"
-                />
-              </div>
-            )}
+            <AnimatePresence initial={false}>
+              {mode === "register" && (
+                <motion.div
+                  key="username-field"
+                  initial={{ opacity: 0, height: 0, y: -6 }}
+                  animate={{ opacity: 1, height: "auto", y: 0 }}
+                  exit={{ opacity: 0, height: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                    Tên hiển thị (Username)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={3}
+                    maxLength={24}
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="VD: ProGamerVN"
+                    className="w-full rounded-xl border border-white/[0.08] bg-obsidian-950 px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-limeplay-500/60"
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-300">
@@ -165,18 +178,26 @@ export default function AuthPage() {
               />
             </div>
 
-            {error && (
-              <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
-                {error}
-              </div>
-            )}
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                  transition={{ duration: 0.18 }}
+                  className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"
+                >
+                  {error}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <motion.button
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.98 }}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
               type="submit"
               disabled={loading}
-              className="w-full rounded-full bg-limeplay-500 py-3 text-sm font-extrabold text-obsidian-950 shadow-[0_0_24px_rgba(198,255,0,0.2)] transition hover:bg-limeplay-400 disabled:opacity-50"
+              className="btn-sheen w-full rounded-full bg-limeplay-500 py-3 text-sm font-extrabold text-obsidian-950 shadow-[0_0_24px_rgba(198,255,0,0.2)] transition hover:bg-limeplay-400 disabled:opacity-50"
             >
               {loading
                 ? "Đang xử lý..."

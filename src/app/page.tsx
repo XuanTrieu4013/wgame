@@ -6,10 +6,12 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const games = await listGames({ sort: "newest" });
+  const featuredGame =
+    games.find((g) => !/^test(\b|[-_\s])/i.test(g.title.trim())) ?? games[0];
 
   return (
-    <div className="space-y-10">
-      <HomeHero featuredGame={games[0]} />
+    <div className="space-y-8">
+      <HomeHero featuredGame={featuredGame} />
       <GameCatalog initialGames={games} />
     </div>
   );
