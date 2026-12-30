@@ -6,6 +6,7 @@ export interface User {
   username: string;
   bio?: string;
   avatarUrl?: string;
+  bannerUrl?: string;
   avatarColor?: string;
   role: UserRole;
   createdAt: string;
@@ -32,6 +33,8 @@ export interface Game {
   aspectRatio: AspectRatio;
   status: GameStatus;
   playCount: number;
+  favoriteCount?: number;
+  totalPlayTimeSeconds?: number;
   avgRating: number;
   reviewCount: number;
   maxScoreLimit?: number | null;

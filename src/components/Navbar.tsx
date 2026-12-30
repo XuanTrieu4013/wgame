@@ -224,10 +224,20 @@ export function Navbar({
                 }`}
               >
                 <span
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold text-obsidian-950"
-                  style={{ backgroundColor: avatarColor }}
+                  className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full text-[11px] font-extrabold text-obsidian-950"
+                  style={{
+                    backgroundColor: user.avatarUrl ? "#09090b" : avatarColor,
+                  }}
                 >
-                  {initials}
+                  {user.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.username}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    initials
+                  )}
                 </span>
                 <span className="hidden max-w-[110px] truncate sm:inline">
                   {user.username}
@@ -257,10 +267,20 @@ export function Navbar({
                       className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-obsidian-950/90 p-3 transition hover:border-limeplay-500/40"
                     >
                       <span
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-obsidian-950"
-                        style={{ backgroundColor: avatarColor }}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl text-sm font-extrabold text-obsidian-950"
+                        style={{
+                          backgroundColor: user.avatarUrl ? "#09090b" : avatarColor,
+                        }}
                       >
-                        {initials}
+                        {user.avatarUrl ? (
+                          <img
+                            src={user.avatarUrl}
+                            alt={user.username}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          initials
+                        )}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">

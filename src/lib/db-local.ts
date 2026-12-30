@@ -375,10 +375,27 @@ export async function listGames(options?: {
   includeAllStatuses?: boolean;
   category?: string;
   search?: string;
-  sort?: "newest" | "popular" | "rating";
+  sort?: "newest" | "popular" | "favorites" | "playtime" | "rating";
 }): Promise<Game[]> {
   const db = await readDb();
-  let list = [...db.games];
+
+  const favCountMap = new Map<string, number>();
+  for (const f of db.favorites) {
+    favCountMap.set(f.gameId, (favCountMap.get(f.gameId) ?? 0) + 1);
+  }
+  const playTimeMap = new Map<string, number>();
+  for (const h of db.playHistory) {
+    playTimeMap.set(
+      h.gameId,
+      (playTimeMap.get(h.gameId) ?? 0) + (h.playTimeSeconds || 0)
+    );
+  }
+
+  let list: Game[] = db.games.map((g) => ({
+    ...g,
+    favoriteCount: favCountMap.get(g.id) ?? 0,
+    totalPlayTimeSeconds: playTimeMap.get(g.id) ?? 0,
+  }));
 
   if (!options?.includeAllStatuses) {
     list = list.filter((g) => g.status === "published");
@@ -401,6 +418,20 @@ export async function listGames(options?: {
   switch (options?.sort) {
     case "popular":
       list.sort((a, b) => b.playCount - a.playCount);
+      break;
+    case "favorites":
+      list.sort(
+        (a, b) =>
+          (b.favoriteCount ?? 0) - (a.favoriteCount ?? 0) ||
+          b.playCount - a.playCount
+      );
+      break;
+    case "playtime":
+      list.sort(
+        (a, b) =>
+          (b.totalPlayTimeSeconds ?? 0) - (a.totalPlayTimeSeconds ?? 0) ||
+          b.playCount - a.playCount
+      );
       break;
     case "rating":
       list.sort((a, b) => b.avgRating - a.avgRating || b.reviewCount - a.reviewCount);
@@ -596,9 +627,25 @@ export async function addPlayTime(
   });
 }
 
+function isSafeMediaUrl(url: string): boolean {
+  if (!url) return true;
+  if (url.length > 1000) return false;
+  return (
+    url.startsWith("/") ||
+    url.startsWith("https://") ||
+    url.startsWith("http://")
+  );
+}
+
 export async function updateUserProfile(
   userId: string,
-  patch: { username?: string; bio?: string; avatarColor?: string }
+  patch: {
+    username?: string;
+    bio?: string;
+    avatarColor?: string;
+    avatarUrl?: string;
+    bannerUrl?: string;
+  }
 ): Promise<{ user?: User; error?: string }> {
   return enqueue(async () => {
     const db = await readDb();
@@ -632,6 +679,20 @@ export async function updateUserProfile(
     }
     if (patch.avatarColor !== undefined && /^#[0-9a-fA-F]{6}$/.test(patch.avatarColor)) {
       user.avatarColor = patch.avatarColor;
+    }
+    if (patch.avatarUrl !== undefined) {
+      const clean = patch.avatarUrl.trim();
+      if (!isSafeMediaUrl(clean)) {
+        return { error: "Đường dẫn ảnh đại diện không hợp lệ." };
+      }
+      user.avatarUrl = clean || undefined;
+    }
+    if (patch.bannerUrl !== undefined) {
+      const clean = patch.bannerUrl.trim();
+      if (!isSafeMediaUrl(clean)) {
+        return { error: "Đường dẫn ảnh nền không hợp lệ." };
+      }
+      user.bannerUrl = clean || undefined;
     }
 
     await writeDb(db);
@@ -806,6 +867,8 @@ export async function getPublicProfileByUsername(username: string) {
       id: target.id,
       username: target.username,
       bio: target.bio ?? "",
+      avatarUrl: target.avatarUrl,
+      bannerUrl: target.bannerUrl,
       avatarColor: target.avatarColor ?? "#C6FF00",
       role: target.role,
       createdAt: target.createdAt,

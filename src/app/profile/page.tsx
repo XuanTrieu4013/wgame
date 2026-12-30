@@ -25,11 +25,22 @@ export default async function ProfilePage({
     getUserProfileData(user.id),
   ]);
 
+  const safePlayer = {
+    id: user.id,
+    username: user.username,
+    bio: user.bio,
+    avatarUrl: user.avatarUrl,
+    bannerUrl: user.bannerUrl,
+    avatarColor: user.avatarColor,
+    role: user.role,
+    createdAt: user.createdAt,
+  };
+
   return (
     <PlayerProfileClient
       isOwner
       initialTab={parseTab(tab)}
-      player={user}
+      player={safePlayer}
       stats={data.stats}
       history={data.history}
       favorites={data.favorites}

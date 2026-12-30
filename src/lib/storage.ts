@@ -173,6 +173,57 @@ export async function saveLocalStorageFile(key: string, data: Buffer): Promise<v
 }
 
 /**
+ * Saves a profile media asset (avatar or banner) to the active storage driver
+ * and returns a publicly loadable URL.
+ */
+export async function saveProfileAsset(
+  userId: string,
+  kind: "avatar" | "banner",
+  ext: string,
+  contentType: string,
+  data: Buffer
+): Promise<string> {
+  const safeExt = ext.replace(/[^a-z0-9]/gi, "").toLowerCase() || "webp";
+  const filename = `${kind}-${Date.now()}.${safeExt}`;
+  const key = sanitizeRelativePath(`profiles/${userId}/${filename}`);
+  if (!key) throw new Error("Invalid profile asset key");
+
+  const driver = getActiveStorageDriver();
+
+  if (driver === "r2") {
+    const client = getR2Client();
+    await client.send(
+      new PutObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME!,
+        Key: key,
+        Body: data,
+        ContentType: contentType,
+        CacheControl: "public, max-age=31536000, immutable",
+      })
+    );
+    const publicBase = process.env.NEXT_PUBLIC_R2_PUBLIC_URL!.replace(/\/+$/, "");
+    return `${publicBase}/${key}`;
+  }
+
+  if (driver === "supabase") {
+    const bucket = process.env.SUPABASE_STORAGE_BUCKET || DEFAULT_SUPABASE_BUCKET;
+    const sb = getSupabaseStorageClient();
+    const { error } = await sb.storage.from(bucket).upload(key, data, {
+      contentType,
+      upsert: true,
+      cacheControl: "31536000",
+    });
+    if (error) {
+      throw new Error(error.message || "Không thể tải ảnh lên Supabase Storage.");
+    }
+    return `/api/play-files/${key}`;
+  }
+
+  await saveLocalStorageFile(key, data);
+  return `/api/play-files/${key}`;
+}
+
+/**
  * Reads a file from active storage (Supabase Storage or local dev disk).
  */
 export async function readStorageFile(

@@ -2,8 +2,16 @@
 
 import Link from "next/link";
 import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
-import { Play, Star } from "lucide-react";
+import { Clock, Heart, Play, Star } from "lucide-react";
 import type { Game } from "@/types";
+
+function formatCompactDuration(totalSeconds?: number): string {
+  if (!totalSeconds || totalSeconds <= 0) return "0m";
+  if (totalSeconds < 3600) {
+    return `${Math.max(1, Math.round(totalSeconds / 60))}m`;
+  }
+  return `${(totalSeconds / 3600).toFixed(1)}h`;
+}
 
 export function GameCard({ game, index = 0 }: { game: Game; index?: number }) {
   const mouseX = useMotionValue(-200);
@@ -71,9 +79,17 @@ export function GameCard({ game, index = 0 }: { game: Game; index?: number }) {
             <h3 className="truncate text-sm font-bold text-white transition-colors group-hover:text-limeplay-400">
               {game.title}
             </h3>
-            <p className="mt-0.5 truncate text-xs text-zinc-400">
-              v{game.version} • {game.playCount.toLocaleString("vi-VN")} lượt chơi
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-zinc-400">
+              <span>{game.playCount.toLocaleString("vi-VN")} lượt chơi</span>
+              <span className="inline-flex items-center gap-0.5 text-rose-300/90">
+                <Heart className="h-3 w-3" />
+                {(game.favoriteCount ?? 0).toLocaleString("vi-VN")}
+              </span>
+              <span className="inline-flex items-center gap-0.5 text-cyan-300/90">
+                <Clock className="h-3 w-3" />
+                {formatCompactDuration(game.totalPlayTimeSeconds)}
+              </span>
+            </div>
           </div>
 
           <span className="btn-sheen inline-flex shrink-0 items-center gap-1 rounded-full bg-limeplay-500 px-3.5 py-1.5 text-xs font-extrabold text-obsidian-950 transition group-hover:bg-limeplay-400 group-hover:shadow-[0_0_18px_rgba(198,255,0,0.4)]">

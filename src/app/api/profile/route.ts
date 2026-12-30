@@ -22,6 +22,8 @@ export async function PATCH(request: Request) {
       username?: string;
       bio?: string;
       avatarColor?: string;
+      avatarUrl?: string;
+      bannerUrl?: string;
     };
     const result = await updateUserProfile(user.id, body);
     if (result.error) {

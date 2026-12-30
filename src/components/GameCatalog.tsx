@@ -9,7 +9,9 @@ import { GameCard } from "./GameCard";
 export function GameCatalog({ initialGames }: { initialGames: Game[] }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
-  const [sort, setSort] = useState<"newest" | "popular" | "rating">("newest");
+  const [sort, setSort] = useState<
+    "newest" | "popular" | "favorites" | "playtime" | "rating"
+  >("newest");
 
   const filtered = useMemo(() => {
     let list = [...initialGames];
@@ -27,6 +29,18 @@ export function GameCatalog({ initialGames }: { initialGames: Game[] }) {
     }
     if (sort === "popular") {
       list.sort((a, b) => b.playCount - a.playCount);
+    } else if (sort === "favorites") {
+      list.sort(
+        (a, b) =>
+          (b.favoriteCount ?? 0) - (a.favoriteCount ?? 0) ||
+          b.playCount - a.playCount
+      );
+    } else if (sort === "playtime") {
+      list.sort(
+        (a, b) =>
+          (b.totalPlayTimeSeconds ?? 0) - (a.totalPlayTimeSeconds ?? 0) ||
+          b.playCount - a.playCount
+      );
     } else if (sort === "rating") {
       list.sort((a, b) => b.avgRating - a.avgRating || b.reviewCount - a.reviewCount);
     } else {
@@ -73,12 +87,23 @@ export function GameCatalog({ initialGames }: { initialGames: Game[] }) {
             <SlidersHorizontal className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-zinc-400" />
             <select
               value={sort}
-              onChange={(e) => setSort(e.target.value as "newest" | "popular" | "rating")}
+              onChange={(e) =>
+                setSort(
+                  e.target.value as
+                    | "newest"
+                    | "popular"
+                    | "favorites"
+                    | "playtime"
+                    | "rating"
+                )
+              }
               aria-label="Sắp xếp game"
               className="rounded-xl border border-white/10 bg-obsidian-900 py-2 pl-8 pr-3 text-xs font-medium text-zinc-100 outline-none transition focus:border-limeplay-500/60"
             >
               <option value="newest">Mới nhất</option>
-              <option value="popular">Chơi nhiều nhất</option>
+              <option value="popular">Lượt chơi nhiều nhất</option>
+              <option value="favorites">Yêu thích nhiều nhất</option>
+              <option value="playtime">Giờ chơi nhiều nhất</option>
               <option value="rating">Đánh giá cao</option>
             </select>
           </div>

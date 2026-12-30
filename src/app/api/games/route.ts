@@ -7,7 +7,12 @@ export async function GET(request: Request) {
   const search = searchParams.get("search") ?? undefined;
   const sortParam = searchParams.get("sort");
   const sort =
-    sortParam === "popular" || sortParam === "rating" ? sortParam : "newest";
+    sortParam === "popular" ||
+    sortParam === "favorites" ||
+    sortParam === "playtime" ||
+    sortParam === "rating"
+      ? sortParam
+      : "newest";
 
   const games = await listGames({ category, search, sort });
   return NextResponse.json({ games });

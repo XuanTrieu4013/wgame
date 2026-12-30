@@ -51,6 +51,7 @@ function mapUser(r: Record<string, unknown>): User {
     username: String(r.username),
     bio: r.bio ? String(r.bio) : "",
     avatarUrl: r.avatar_url ? String(r.avatar_url) : undefined,
+    bannerUrl: r.banner_url ? String(r.banner_url) : undefined,
     avatarColor: r.avatar_color ? String(r.avatar_color) : "#C6FF00",
     role: r.role === "admin" ? "admin" : "player",
     createdAt: String(r.created_at),
@@ -228,7 +229,7 @@ export async function sbListGames(options?: {
   includeAllStatuses?: boolean;
   category?: string;
   search?: string;
-  sort?: "newest" | "popular" | "rating";
+  sort?: "newest" | "popular" | "favorites" | "playtime" | "rating";
 }): Promise<Game[]> {
   let q = sb().from("games").select("*");
   if (!options?.includeAllStatuses) {
@@ -245,8 +246,32 @@ export async function sbListGames(options?: {
     q = q.order("created_at", { ascending: false });
   }
 
-  const { data } = await q;
-  let games = (data ?? []).map(mapGame);
+  const [{ data }, favRes, histRes] = await Promise.all([
+    q,
+    sb().from("favorites").select("game_id"),
+    sb().from("play_history").select("game_id, play_time_seconds"),
+  ]);
+
+  const favCountMap = new Map<string, number>();
+  for (const row of favRes.data ?? []) {
+    const gid = String(row.game_id);
+    favCountMap.set(gid, (favCountMap.get(gid) ?? 0) + 1);
+  }
+  const playTimeMap = new Map<string, number>();
+  for (const row of histRes.data ?? []) {
+    const gid = String(row.game_id);
+    playTimeMap.set(
+      gid,
+      (playTimeMap.get(gid) ?? 0) + Number(row.play_time_seconds ?? 0)
+    );
+  }
+
+  let games = (data ?? []).map((r) => ({
+    ...mapGame(r),
+    favoriteCount: favCountMap.get(String(r.id)) ?? 0,
+    totalPlayTimeSeconds: playTimeMap.get(String(r.id)) ?? 0,
+  }));
+
   if (options?.search?.trim()) {
     const s = options.search.trim().toLowerCase();
     games = games.filter(
@@ -256,6 +281,21 @@ export async function sbListGames(options?: {
         g.tags.some((t) => t.toLowerCase().includes(s))
     );
   }
+
+  if (options?.sort === "favorites") {
+    games.sort(
+      (a, b) =>
+        (b.favoriteCount ?? 0) - (a.favoriteCount ?? 0) ||
+        b.playCount - a.playCount
+    );
+  } else if (options?.sort === "playtime") {
+    games.sort(
+      (a, b) =>
+        (b.totalPlayTimeSeconds ?? 0) - (a.totalPlayTimeSeconds ?? 0) ||
+        b.playCount - a.playCount
+    );
+  }
+
   return games;
 }
 
@@ -423,9 +463,25 @@ export async function sbToggleFavorite(
   return { favorited: true };
 }
 
+function isSafeMediaUrl(url: string): boolean {
+  if (!url) return true;
+  if (url.length > 1000) return false;
+  return (
+    url.startsWith("/") ||
+    url.startsWith("https://") ||
+    url.startsWith("http://")
+  );
+}
+
 export async function sbUpdateUserProfile(
   userId: string,
-  patch: { username?: string; bio?: string; avatarColor?: string }
+  patch: {
+    username?: string;
+    bio?: string;
+    avatarColor?: string;
+    avatarUrl?: string;
+    bannerUrl?: string;
+  }
 ): Promise<{ user?: User; error?: string }> {
   const row: Record<string, unknown> = {};
   if (patch.username !== undefined) {
@@ -438,6 +494,20 @@ export async function sbUpdateUserProfile(
   if (patch.bio !== undefined) row.bio = patch.bio.trim().slice(0, 240);
   if (patch.avatarColor && /^#[0-9a-fA-F]{6}$/.test(patch.avatarColor)) {
     row.avatar_color = patch.avatarColor;
+  }
+  if (patch.avatarUrl !== undefined) {
+    const clean = patch.avatarUrl.trim();
+    if (!isSafeMediaUrl(clean)) {
+      return { error: "Đường dẫn ảnh đại diện không hợp lệ." };
+    }
+    row.avatar_url = clean || null;
+  }
+  if (patch.bannerUrl !== undefined) {
+    const clean = patch.bannerUrl.trim();
+    if (!isSafeMediaUrl(clean)) {
+      return { error: "Đường dẫn ảnh nền không hợp lệ." };
+    }
+    row.banner_url = clean || null;
   }
 
   const { data, error } = await sb()
@@ -580,6 +650,8 @@ export async function sbGetPublicProfileByUsername(username: string) {
       id: u.id,
       username: u.username,
       bio: u.bio ?? "",
+      avatarUrl: u.avatarUrl,
+      bannerUrl: u.bannerUrl,
       avatarColor: u.avatarColor ?? "#C6FF00",
       role: u.role,
       createdAt: u.createdAt,

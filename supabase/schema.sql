@@ -10,6 +10,7 @@ create table if not exists public.wgame_users (
   password_hash text not null,
   bio text not null default '',
   avatar_url text,
+  banner_url text,
   avatar_color text not null default '#C6FF00',
   role text not null default 'player' check (role in ('player', 'admin')),
   created_at timestamptz not null default now()

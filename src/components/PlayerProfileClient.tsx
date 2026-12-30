@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Award,
   Calendar,
+  Camera,
   Check,
   Clock,
   Cloud,
@@ -14,9 +15,12 @@ import {
   Edit3,
   Gamepad2,
   Heart,
+  Image as ImageIcon,
+  Loader2,
   Play,
   Trash2,
   Trophy,
+  Upload,
   X,
 } from "lucide-react";
 import type { Game } from "@/types";
@@ -63,6 +67,8 @@ interface Props {
     email?: string;
     username: string;
     bio?: string;
+    avatarUrl?: string;
+    bannerUrl?: string;
     avatarColor?: string;
     role: string;
     createdAt: string;
@@ -128,8 +134,47 @@ export function PlayerProfileClient({
   const [editUsername, setEditUsername] = useState(player.username);
   const [editBio, setEditBio] = useState(player.bio ?? "");
   const [editColor, setEditColor] = useState(player.avatarColor || "#C6FF00");
+  const [editAvatarUrl, setEditAvatarUrl] = useState(player.avatarUrl ?? "");
+  const [editBannerUrl, setEditBannerUrl] = useState(player.bannerUrl ?? "");
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+
+  async function handleImageUpload(
+    e: React.ChangeEvent<HTMLInputElement>,
+    kind: "avatar" | "banner"
+  ) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setEditError(null);
+
+    if (kind === "avatar") setUploadingAvatar(true);
+    else setUploadingBanner(true);
+
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("kind", kind);
+      const res = await fetch("/api/profile/upload", {
+        method: "POST",
+        body: form,
+      });
+      const json = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !json.url) {
+        setEditError(json.error ?? "Không thể tải ảnh lên.");
+        return;
+      }
+      if (kind === "avatar") setEditAvatarUrl(json.url);
+      else setEditBannerUrl(json.url);
+    } catch {
+      setEditError("Lỗi kết nối khi tải ảnh lên.");
+    } finally {
+      if (kind === "avatar") setUploadingAvatar(false);
+      else setUploadingBanner(false);
+    }
+  }
 
   const maxGameSeconds = Math.max(
     1,
@@ -164,6 +209,8 @@ export function PlayerProfileClient({
           username: editUsername,
           bio: editBio,
           avatarColor: editColor,
+          avatarUrl: editAvatarUrl,
+          bannerUrl: editBannerUrl,
         }),
       });
       const json = (await res.json()) as {
@@ -204,11 +251,24 @@ export function PlayerProfileClient({
         transition={{ duration: 0.4 }}
         className="relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-obsidian-900 p-6 sm:p-8"
       >
-        <div className="bg-grid-pattern pointer-events-none absolute inset-0 opacity-45" />
-        <div
-          className="animate-ambient-float pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full blur-[90px]"
-          style={{ background: avatarColor }}
-        />
+        {player.bannerUrl ? (
+          <>
+            <img
+              src={player.bannerUrl}
+              alt={`Ảnh nền của ${player.username}`}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian-950/95 via-obsidian-950/70 to-obsidian-950/40" />
+          </>
+        ) : (
+          <>
+            <div className="bg-grid-pattern pointer-events-none absolute inset-0 opacity-45" />
+            <div
+              className="animate-ambient-float pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full blur-[90px]"
+              style={{ background: avatarColor }}
+            />
+          </>
+        )}
 
         <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -216,13 +276,21 @@ export function PlayerProfileClient({
             <motion.div
               whileHover={{ scale: 1.06, rotate: -3 }}
               transition={{ type: "spring", stiffness: 360, damping: 22 }}
-              className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl text-2xl font-extrabold text-obsidian-950 shadow-xl"
+              className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-2 border-white/20 text-2xl font-extrabold text-obsidian-950 shadow-xl"
               style={{
-                backgroundColor: avatarColor,
+                backgroundColor: player.avatarUrl ? "#09090b" : avatarColor,
                 boxShadow: `0 0 32px ${avatarColor}40`,
               }}
             >
-              {initials}
+              {player.avatarUrl ? (
+                <img
+                  src={player.avatarUrl}
+                  alt={player.username}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                initials
+              )}
             </motion.div>
 
             <div className="space-y-2">
@@ -230,24 +298,21 @@ export function PlayerProfileClient({
                 <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                   {player.username}
                 </h1>
-                <span className="inline-flex items-center gap-1 rounded-full border border-limeplay-500/30 bg-limeplay-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-limeplay-400">
+                <span className="inline-flex items-center gap-1 rounded-full border border-limeplay-500/30 bg-limeplay-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-limeplay-400 backdrop-blur-md">
                   <Award className="h-3.5 w-3.5" /> LV.{stats.level}
                 </span>
                 {player.role === "admin" && (
-                  <span className="rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase text-amber-400">
+                  <span className="rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase text-amber-400 backdrop-blur-md">
                     Admin
                   </span>
                 )}
               </div>
 
-              <p className="max-w-xl text-sm text-zinc-300">
+              <p className="max-w-xl text-sm text-zinc-200">
                 {player.bio || "Người chơi tại WGAME Unity WebGL Arcade."}
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500">
-                {isOwner && player.email && (
-                  <span className="font-mono text-zinc-400">{player.email}</span>
-                )}
+              <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-300">
                 <span className="flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5" /> Tham gia:{" "}
                   {new Date(player.createdAt).toLocaleDateString("vi-VN")}
@@ -618,7 +683,7 @@ export function PlayerProfileClient({
               initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 8 }}
-              className="w-full max-w-md rounded-3xl border border-white/10 bg-obsidian-900 p-6 shadow-2xl"
+              className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/10 bg-obsidian-900 p-6 shadow-2xl"
             >
               <div className="mb-5 flex items-center justify-between">
                 <h2 className="text-lg font-bold text-white">Chỉnh sửa hồ sơ</h2>
@@ -631,6 +696,121 @@ export function PlayerProfileClient({
               </div>
 
               <form onSubmit={handleSaveProfile} className="space-y-4">
+                {/* Banner Image Picker */}
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-zinc-300">
+                    <ImageIcon className="h-3.5 w-3.5 text-limeplay-400" />
+                    Ảnh nền hồ sơ (Banner)
+                  </label>
+                  <div className="relative mb-2 h-24 w-full overflow-hidden rounded-2xl border border-white/10 bg-obsidian-950">
+                    {editBannerUrl ? (
+                      <img
+                        src={editBannerUrl}
+                        alt="Xem trước ảnh nền"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="bg-grid-pattern flex h-full w-full items-center justify-center text-xs text-zinc-500">
+                        Chưa có ảnh nền
+                      </div>
+                    )}
+                    <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-obsidian-950/90 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md transition hover:border-limeplay-500/50 hover:text-limeplay-400">
+                        {uploadingBanner ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Upload className="h-3 w-3" />
+                        )}
+                        {uploadingBanner ? "Đang tải..." : "Tải ảnh nền"}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          className="hidden"
+                          disabled={uploadingBanner}
+                          onChange={(e) => handleImageUpload(e, "banner")}
+                        />
+                      </label>
+                      {editBannerUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setEditBannerUrl("")}
+                          className="rounded-full border border-white/15 bg-obsidian-950/90 px-2.5 py-1 text-[11px] font-semibold text-rose-400 backdrop-blur-md hover:border-rose-500/40"
+                        >
+                          Xóa
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={editBannerUrl}
+                    onChange={(e) => setEditBannerUrl(e.target.value)}
+                    placeholder="Hoặc dán URL ảnh nền (https://...)"
+                    className="w-full rounded-xl border border-white/[0.08] bg-obsidian-950 px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-limeplay-500/60"
+                  />
+                </div>
+
+                {/* Avatar Image Picker */}
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-zinc-300">
+                    <Camera className="h-3.5 w-3.5 text-limeplay-400" />
+                    Ảnh đại diện (Avatar)
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 text-base font-extrabold text-obsidian-950"
+                      style={{
+                        backgroundColor: editAvatarUrl ? "#09090b" : editColor,
+                      }}
+                    >
+                      {editAvatarUrl ? (
+                        <img
+                          src={editAvatarUrl}
+                          alt="Xem trước avatar"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        editUsername.slice(0, 2).toUpperCase() || initials
+                      )}
+                    </div>
+                    <div className="flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-obsidian-950 px-3 py-1.5 text-xs font-semibold text-zinc-100 transition hover:border-limeplay-500/50 hover:text-limeplay-400">
+                          {uploadingAvatar ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="h-3.5 w-3.5" />
+                          )}
+                          {uploadingAvatar ? "Đang tải..." : "Tải ảnh đại diện"}
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            className="hidden"
+                            disabled={uploadingAvatar}
+                            onChange={(e) => handleImageUpload(e, "avatar")}
+                          />
+                        </label>
+                        {editAvatarUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setEditAvatarUrl("")}
+                            className="rounded-full border border-white/10 px-3 py-1.5 text-xs font-semibold text-rose-400 hover:border-rose-500/40"
+                          >
+                            Gỡ ảnh
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        value={editAvatarUrl}
+                        onChange={(e) => setEditAvatarUrl(e.target.value)}
+                        placeholder="Hoặc dán URL ảnh đại diện (https://...)"
+                        className="w-full rounded-xl border border-white/[0.08] bg-obsidian-950 px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-limeplay-500/60"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-zinc-300">
                     Tên hiển thị
