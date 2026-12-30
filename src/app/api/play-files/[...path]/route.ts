@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readStorageFile } from "@/lib/storage";
+import { getSupabasePublicFileUrl, readStorageFile } from "@/lib/storage";
 import { getWebGLHeaders } from "@/lib/webgl-headers";
 
 export async function GET(
@@ -11,12 +11,30 @@ export async function GET(
     return new NextResponse("Not Found", { status: 404 });
   }
 
+  const joined = segments.join("/");
+  const headers = getWebGLHeaders(joined);
+  const lower = joined.toLowerCase();
+  const isHtml = lower.endsWith(".html") || lower.endsWith(".htm");
+
+  // For Supabase Storage, redirect non-HTML, uncompressed assets (e.g. large .wav/.png/.wasm/.data)
+  // straight to Supabase Public CDN to bypass Vercel's 4.5MB serverless response payload limit.
+  if (!isHtml && !headers.contentEncoding) {
+    const publicUrl = getSupabasePublicFileUrl(segments);
+    if (publicUrl) {
+      return NextResponse.redirect(publicUrl, {
+        status: 307,
+        headers: {
+          "Cache-Control": "public, max-age=3600",
+        },
+      });
+    }
+  }
+
   const file = await readStorageFile(segments);
   if (!file) {
     return new NextResponse("Not Found", { status: 404 });
   }
 
-  const headers = getWebGLHeaders(file.filePath);
   const resHeaders = new Headers();
   resHeaders.set("Content-Type", headers.contentType);
   resHeaders.set("Cache-Control", headers.cacheControl);

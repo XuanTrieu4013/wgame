@@ -204,6 +204,10 @@ export function AdminGameForm({ initialGame }: Props) {
           <AdminZipUploader
             slug={slug}
             version={version}
+            onAutoSlug={(suggestedSlug, suggestedTitle) => {
+              if (!slug.trim()) setSlug(suggestedSlug);
+              if (!title.trim()) setTitle(suggestedTitle);
+            }}
             onUploaded={({ storageBasePath: base, entryFile: entry }) => {
               setStorageBasePath(base);
               setEntryFile(entry);

@@ -56,10 +56,13 @@ export function getWebGLHeaders(filename: string): WebGLFileHeaders {
   const contentType = MIME_MAP[ext] ?? "application/octet-stream";
 
   // Versioned build assets can be cached aggressively; HTML entry stays revalidated.
+  // Include no-transform on pre-compressed .br/.gz files so proxies/CDNs never double-encode.
   const cacheControl =
     ext === ".html" || ext === ".htm"
       ? "public, max-age=60, must-revalidate"
-      : "public, max-age=31536000, immutable";
+      : contentEncoding
+        ? "public, max-age=31536000, immutable, no-transform"
+        : "public, max-age=31536000, immutable";
 
   return { contentType, contentEncoding, cacheControl };
 }

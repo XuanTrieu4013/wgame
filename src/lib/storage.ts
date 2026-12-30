@@ -30,6 +30,19 @@ export function isSupabaseStorageConfigured(): boolean {
   );
 }
 
+export function getSupabasePublicFileUrl(segments: string[]): string | null {
+  if (getActiveStorageDriver() !== "supabase") return null;
+  const safeKey = sanitizeRelativePath(segments.join("/"));
+  if (!safeKey) return null;
+  const bucket = process.env.SUPABASE_STORAGE_BUCKET || DEFAULT_SUPABASE_BUCKET;
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/+$/, "");
+  const encodedKey = safeKey
+    .split("/")
+    .map((s) => encodeURIComponent(s))
+    .join("/");
+  return `${base}/storage/v1/object/public/${bucket}/${encodedKey}`;
+}
+
 export function getActiveStorageDriver(): StorageDriver {
   if (isR2Configured()) return "r2";
   if (isSupabaseStorageConfigured()) return "supabase";
@@ -134,7 +147,7 @@ export async function createUploadTarget(
       uploadUrl: data.signedUrl,
       key,
       headers: {
-        "Content-Type": "application/octet-stream",
+        "Content-Type": webglHeaders.contentType,
         "x-upsert": "true",
       },
     };
